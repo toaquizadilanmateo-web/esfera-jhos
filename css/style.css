@@ -1,310 +1,348 @@
-.hidden { display: none !important; }
+const MAX_INFLATE = 6;
+let inflateCount = 0;
+const discovered = new Set();
 
-* { box-sizing: border-box; }
+// Canción principal al entrar (solo esta suena al inicio)
+const MAIN_TRACK = 'assets/music/reina-pepiada.mp3';
 
-body {
-  margin: 0;
-  min-height: 100vh;
-  font-family: system-ui, -apple-system, sans-serif;
-  color: #f8fafc;
-  background:
-    radial-gradient(ellipse at 20% 10%, rgba(56, 189, 248, 0.22), transparent 45%),
-    radial-gradient(ellipse at 80% 18%, rgba(244, 63, 94, 0.16), transparent 48%),
-    radial-gradient(circle at top, #13294b, #060d1a 75%);
-  overflow-x: hidden;
+// Canciones guardadas dentro de la bola de música
+const BALL_TRACKS = [
+  { title: 'Destino o casualidad', src: 'assets/music/destino-o-casualidad.mp3' },
+  { title: 'La promesa', src: 'assets/music/la-promesa.mp3' },
+  { title: 'And I Love Her', src: 'assets/music/and-i-love-her.mp3' }
+];
+
+let musicEnabled = true;
+const mainAudio = new Audio(MAIN_TRACK);
+mainAudio.loop = true;
+
+const ballAudio = new Audio();
+ballAudio.loop = false;
+
+const catalogoStickers = [
+  { id: 'ardilla', src: 'assets/stickers/ardilla.png', alt: 'Ardilla', fallback: '🐿️' },
+  { id: 'gatito',  src: 'assets/stickers/gatito.png',  alt: 'Gatito',  fallback: '🐱' },
+  { id: 'hamster', src: 'assets/stickers/hamster.png', alt: 'Hamster', fallback: '🐹' },
+  { id: 'perrito', src: 'assets/stickers/perrito.png', alt: 'Perrito', fallback: '🐶' },
+  { id: 'reno',    src: null, alt: 'Reno',   fallback: '🦌' },
+  { id: 'regalo',  src: null, alt: 'Regalo', fallback: '🎁' }
+];
+
+const ballsData = [
+  { id: 1, x: 28, y: 38, title: 'Primera chispa', text: 'Desde el primer momento hiciste que todo se sintiera más cálido.' },
+  { id: 2, x: 68, y: 28, title: 'La melodía', text: 'Aquí guardé las otras canciones para cuando quieras escucharlas.', isMusic: true },
+  { id: 3, x: 48, y: 56, title: 'Nuestro refugio', text: 'En medio del ruido, siempre quiero volver a ti.' },
+  { id: 4, x: 74, y: 68, title: 'Tu deseo navideño', text: 'Deja aquí lo que sueñas para este cierre de año.', isWish: true },
+  { id: 5, x: 32, y: 74, title: 'Constelación J', text: 'Feliz Navidad, Jhos. Que sigamos brillando juntos.' }
+];
+
+const snowman = document.getElementById('snowman');
+const inflateCountEl = document.getElementById('inflate-count');
+const burstEl = document.getElementById('xmas-burst');
+const btnEnterGlobe = document.getElementById('btn-enter-globe');
+const btnMusic = document.getElementById('btn-music');
+const inflateScreen = document.getElementById('inflate-screen');
+const globeScreen = document.getElementById('globe-screen');
+const snowGlobe = document.getElementById('snow-globe');
+const ballsLayer = document.getElementById('balls-layer');
+const stickerTray = document.getElementById('sticker-tray');
+const stickerLayer = document.getElementById('sticker-layer');
+const btnClearStickers = document.getElementById('btn-clear-stickers');
+const statusEl = document.getElementById('constellation-status');
+
+const modal = document.getElementById('modal');
+const modalTitle = document.getElementById('modal-title');
+const modalBody = document.getElementById('modal-body');
+const modalClose = document.getElementById('modal-close');
+const wishBox = document.getElementById('wish-box');
+const wishInput = document.getElementById('wish-input');
+const wishSave = document.getElementById('wish-save');
+const wishSaved = document.getElementById('wish-saved');
+
+// Contenedor dinámico para las canciones de la bola (sin tocar index.html)
+const musicBox = document.createElement('div');
+musicBox.className = 'wish-box hidden';
+musicBox.id = 'music-box';
+modal.querySelector('.modal-card').appendChild(musicBox);
+
+let topZ = 10;
+
+btnMusic.addEventListener('click', () => {
+  musicEnabled = !musicEnabled;
+  btnMusic.textContent = musicEnabled ? 'Música: ON' : 'Música: OFF';
+  if (musicEnabled) {
+    ballAudio.pause();
+    mainAudio.play().catch(() => {});
+  } else {
+    mainAudio.pause();
+    ballAudio.pause();
+  }
+});
+
+snowman.addEventListener('click', () => {
+  if (musicEnabled && ballAudio.paused && mainAudio.paused) {
+    mainAudio.play().catch(() => {});
+  }
+  inflateCount += 1;
+  inflateCountEl.textContent = inflateCount;
+  snowman.style.transform = `scale(${1 + inflateCount * 0.16})`;
+
+  if (inflateCount >= MAX_INFLATE) {
+    burstEl.classList.remove('hidden');
+  }
+});
+
+btnEnterGlobe.addEventListener('click', () => {
+  burstEl.classList.add('hidden');
+  inflateScreen.classList.add('hidden');
+  globeScreen.classList.remove('hidden');
+  if (musicEnabled && ballAudio.paused) {
+    mainAudio.play().catch(() => {});
+  }
+  renderBalls();
+  renderTray();
+});
+
+function renderBalls() {
+  ballsLayer.innerHTML = '';
+  ballsData.forEach((b) => {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'snow-ball';
+    btn.style.left = `${b.x}%`;
+    btn.style.top = `${b.y}%`;
+    btn.title = b.title;
+    btn.addEventListener('click', () => openBall(b));
+    ballsLayer.appendChild(btn);
+  });
 }
 
-/* Silueta de montañas y pinos en el fondo general */
-body::after {
-  content: "";
-  position: fixed;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  height: 22vh;
-  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1200 220' preserveAspectRatio='none'><path d='M0,150 L180,85 L340,145 L560,65 L760,138 L980,78 L1200,140 L1200,220 L0,220 Z' fill='%230b1b33' fill-opacity='0.75'/><path d='M0,175 Q300,145 600,172 T1200,168 L1200,220 L0,220 Z' fill='%23071122'/></svg>");
-  background-size: cover;
-  pointer-events: none;
-  z-index: 0;
+function renderMusicBox() {
+  musicBox.innerHTML = '';
+  BALL_TRACKS.forEach((track) => {
+    const row = document.createElement('div');
+    row.style.display = 'flex';
+    row.style.justifyContent = 'space-between';
+    row.style.alignItems = 'center';
+    row.style.gap = '8px';
+
+    const label = document.createElement('span');
+    label.textContent = track.title;
+
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'btn-festive';
+    const isPlayingThis = !ballAudio.paused && ballAudio.dataset.currentSrc === track.src;
+    btn.textContent = isPlayingThis ? 'Pausar' : 'Escuchar';
+
+    btn.addEventListener('click', () => {
+      if (isPlayingThis) {
+        ballAudio.pause();
+        if (musicEnabled) mainAudio.play().catch(() => {});
+      } else {
+        mainAudio.pause();
+        ballAudio.src = track.src;
+        ballAudio.dataset.currentSrc = track.src;
+        ballAudio.play().catch(() => {});
+      }
+      renderMusicBox();
+    });
+
+    row.appendChild(label);
+    row.appendChild(btn);
+    musicBox.appendChild(row);
+  });
 }
 
-.snow-canvas {
-  position: fixed;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  pointer-events: none;
-  z-index: 1;
+function openBall(ball) {
+  discovered.add(ball.id);
+  statusEl.textContent = `Constelación J · ${discovered.size} de 5 descubiertas`;
+  modalTitle.textContent = ball.title;
+  modalBody.textContent = ball.text;
+
+  if (ball.isWish) {
+    wishBox.classList.remove('hidden');
+    musicBox.classList.add('hidden');
+    const saved = localStorage.getItem('esfera_jhos_wish') || '';
+    wishInput.value = saved;
+    wishSaved.textContent = saved ? `Guardado: "${saved}"` : '';
+  } else if (ball.isMusic) {
+    wishBox.classList.add('hidden');
+    musicBox.classList.remove('hidden');
+    renderMusicBox();
+  } else {
+    wishBox.classList.add('hidden');
+    musicBox.classList.add('hidden');
+  }
+  modal.classList.remove('hidden');
 }
 
-.top-bar {
-  position: relative;
-  z-index: 5;
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  padding: 14px 22px;
+wishSave.addEventListener('click', () => {
+  const val = wishInput.value.trim();
+  localStorage.setItem('esfera_jhos_wish', val);
+  wishSaved.textContent = val ? `Guardado: "${val}"` : 'Deseo borrado.';
+});
+
+modalClose.addEventListener('click', () => modal.classList.add('hidden'));
+
+function makeDraggable(el) {
+  el.style.pointerEvents = 'auto';
+  el.style.touchAction = 'none';
+  el.style.cursor = 'grab';
+  el.draggable = false;
+
+  let dragging = false;
+
+  const moveAt = (clientX, clientY) => {
+    const rect = snowGlobe.getBoundingClientRect();
+    const xPct = Math.max(12, Math.min(88, ((clientX - rect.left) / rect.width) * 100));
+    const yPct = Math.max(12, Math.min(88, ((clientY - rect.top) / rect.height) * 100));
+    el.style.left = `${xPct}%`;
+    el.style.top = `${yPct}%`;
+  };
+
+  el.addEventListener('pointerdown', (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    dragging = true;
+    el.style.cursor = 'grabbing';
+    topZ += 1;
+    el.style.zIndex = String(topZ);
+  });
+
+  window.addEventListener('pointermove', (e) => {
+    if (!dragging) return;
+    moveAt(e.clientX, e.clientY);
+  });
+
+  const stopDrag = () => {
+    if (!dragging) return;
+    dragging = false;
+    el.style.cursor = 'grab';
+  };
+
+  window.addEventListener('pointerup', stopDrag);
+  window.addEventListener('pointercancel', stopDrag);
 }
 
-.brand-pill, .music-btn {
-  background: rgba(255, 255, 255, 0.08);
-  border: 1px solid rgba(255, 255, 255, 0.18);
-  color: #fff;
-  padding: 8px 14px;
-  border-radius: 999px;
-  cursor: pointer;
+function placeSticker(st, xPct = null, yPct = null) {
+  const rx = xPct ?? (24 + Math.random() * 52);
+  const ry = yPct ?? (26 + Math.random() * 44);
+
+  let el;
+  if (st.src) {
+    const img = document.createElement('img');
+    img.src = st.src;
+    img.alt = st.alt;
+    img.className = 'placed-sticker';
+    img.addEventListener('error', () => {
+      const span = document.createElement('span');
+      span.className = 'placed-sticker';
+      span.style.left = img.style.left;
+      span.style.top = img.style.top;
+      span.style.display = 'grid';
+      span.style.placeItems = 'center';
+      span.style.fontSize = '2rem';
+      span.textContent = st.fallback || '❄️';
+      makeDraggable(span);
+      img.replaceWith(span);
+    });
+    el = img;
+  } else {
+    const span = document.createElement('span');
+    span.className = 'placed-sticker';
+    span.style.display = 'grid';
+    span.style.placeItems = 'center';
+    span.style.fontSize = '2rem';
+    span.textContent = st.fallback;
+    el = span;
+  }
+
+  topZ += 1;
+  el.style.zIndex = String(topZ);
+  el.style.left = `${rx}%`;
+  el.style.top = `${ry}%`;
+  makeDraggable(el);
+  stickerLayer.appendChild(el);
 }
 
-/* Explosión gigante FELIZ NAVIDAD, JHOS */
-.xmas-burst {
-  position: fixed;
-  inset: 0;
-  z-index: 60;
-  display: grid;
-  place-items: center;
-  background: radial-gradient(circle, rgba(220, 38, 38, 0.35), rgba(4, 10, 22, 0.92));
-  backdrop-filter: blur(8px);
-  animation: burstPop 0.45s cubic-bezier(0.2, 1.3, 0.4, 1);
+function renderTray() {
+  stickerTray.innerHTML = '';
+  catalogoStickers.forEach((st) => {
+    const item = document.createElement('button');
+    item.type = 'button';
+    item.className = 'tray-item';
+    item.draggable = true;
+    item.title = st.alt;
+
+    if (st.src) {
+      const img = document.createElement('img');
+      img.src = st.src;
+      img.alt = st.alt;
+      img.addEventListener('error', () => {
+        img.replaceWith(document.createTextNode(st.fallback || '❄️'));
+      });
+      item.appendChild(img);
+    } else {
+      item.textContent = st.fallback;
+    }
+
+    item.addEventListener('click', () => placeSticker(st));
+    item.addEventListener('dragstart', (e) => {
+      e.dataTransfer.setData('text/plain', JSON.stringify(st));
+    });
+    stickerTray.appendChild(item);
+  });
 }
 
-.xmas-burst-card {
-  text-align: center;
-  padding: 36px 28px;
-  border-radius: 28px;
-  border: 2px solid rgba(253, 224, 71, 0.65);
-  background: rgba(10, 22, 42, 0.92);
-  box-shadow: 0 0 60px rgba(250, 204, 21, 0.35);
-  max-width: 90vw;
+snowGlobe.addEventListener('dragover', (e) => e.preventDefault());
+snowGlobe.addEventListener('drop', (e) => {
+  e.preventDefault();
+  const raw = e.dataTransfer.getData('text/plain');
+  if (!raw) return;
+  const st = JSON.parse(raw);
+  const rect = snowGlobe.getBoundingClientRect();
+  const xPct = ((e.clientX - rect.left) / rect.width) * 100;
+  const yPct = ((e.clientY - rect.top) / rect.height) * 100;
+  placeSticker(st, xPct, yPct);
+});
+
+btnClearStickers.addEventListener('click', () => {
+  stickerLayer.innerHTML = '';
+  topZ = 10;
+});
+
+// Nieve suave de fondo
+const canvas = document.getElementById('snow-canvas');
+const ctx = canvas.getContext('2d');
+let flakes = [];
+
+function resizeSnow() {
+  canvas.width = window.innerWidth;
+  canvas.height = window.innerHeight;
+  flakes = Array.from({ length: 70 }, () => ({
+    x: Math.random() * canvas.width,
+    y: Math.random() * canvas.height,
+    r: 1 + Math.random() * 2.5,
+    s: 0.6 + Math.random() * 1.4
+  }));
 }
+resizeSnow();
+window.addEventListener('resize', resizeSnow);
 
-.xmas-burst-tag {
-  margin: 0 0 8px;
-  letter-spacing: 0.18em;
-  font-size: 0.85rem;
-  color: #fde047;
+function tickSnow() {
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+  ctx.fillStyle = 'rgba(255, 255, 255, 0.75)';
+  flakes.forEach((f) => {
+    f.y += f.s;
+    if (f.y > canvas.height) {
+      f.y = -5;
+      f.x = Math.random() * canvas.width;
+    }
+    ctx.beginPath();
+    ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
+    ctx.fill();
+  });
+  requestAnimationFrame(tickSnow);
 }
-
-.xmas-burst-title {
-  margin: 0;
-  font-size: clamp(2.1rem, 7vw, 4.4rem);
-  font-weight: 900;
-  line-height: 1.05;
-  background: linear-gradient(90deg, #fef08a, #fb7185, #86efac, #fef08a);
-  -webkit-background-clip: text;
-  color: transparent;
-}
-
-.xmas-burst-sub {
-  margin: 14px 0 22px;
-  color: #e2e8f0;
-}
-
-.btn-festive {
-  background: linear-gradient(135deg, #dc2626, #b91c1c);
-  color: #fff;
-  border: 1px solid #fde047;
-  padding: 12px 24px;
-  border-radius: 999px;
-  font-weight: 700;
-  cursor: pointer;
-}
-
-@keyframes burstPop {
-  from { transform: scale(0.55); opacity: 0; }
-  to { transform: scale(1); opacity: 1; }
-}
-
-.stage {
-  position: relative;
-  z-index: 2;
-  display: grid;
-  place-items: center;
-  padding: 10px 16px 36px;
-}
-
-.inflate-screen {
-  text-align: center;
-  margin-top: 8vh;
-}
-
-.snowman {
-  font-size: 96px;
-  cursor: pointer;
-  transition: transform 0.2s ease;
-  user-select: none;
-}
-
-.globe-screen {
-  width: min(560px, 100%);
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 12px;
-}
-
-.snow-globe {
-  position: relative;
-  width: min(390px, 88vw);
-  aspect-ratio: 1 / 1;
-  border-radius: 50%;
-  overflow: hidden;
-  border: 4px solid rgba(255, 255, 255, 0.35);
-  box-shadow: inset 0 0 40px rgba(255, 255, 255, 0.2), 0 0 50px rgba(56, 189, 248, 0.25);
-}
-
-/* Reno navideño de fondo dentro de la esfera */
-.snow-globe::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 240 240'><g fill='%23fef3c7' fill-opacity='0.24'><ellipse cx='120' cy='148' rx='46' ry='22'/><rect x='84' y='162' width='8' height='42' rx='4'/><rect x='100' y='166' width='8' height='38' rx='4'/><rect x='134' y='166' width='8' height='38' rx='4'/><rect x='150' y='162' width='8' height='42' rx='4'/><path d='M152,140 Q168,118 176,102 L192,102 Q196,108 188,116 L176,120 Q168,136 160,148 Z'/><path d='M174,102 L166,78 M170,90 L158,84 M180,102 L192,76 M186,88 L200,82' stroke='%23fef3c7' stroke-opacity='0.32' stroke-width='4' stroke-linecap='round' fill='none'/><circle cx='193' cy='106' r='3.8' fill='%23ef4444' fill-opacity='0.75'/></g></svg>");
-  background-repeat: no-repeat;
-  background-position: center 54%;
-  background-size: 74%;
-  pointer-events: none;
-  z-index: 2;
-}
-
-.globe-stand {
-  width: 170px;
-  height: 22px;
-  margin-top: -18px;
-  border-radius: 0 0 28px 28px;
-  background: linear-gradient(90deg, #7f1d1d, #dc2626, #7f1d1d);
-  box-shadow: 0 8px 22px rgba(0, 0, 0, 0.5);
-}
-
-.globe-scenery, .sticker-layer, .balls-layer {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-}
-
-.globe-scenery { z-index: 1; }
-.balls-layer { z-index: 3; pointer-events: none; }
-.sticker-layer { z-index: 5; pointer-events: none; }
-
-.snow-ball {
-  position: absolute;
-  pointer-events: auto;
-  transform: translate(-50%, -50%);
-  width: 34px;
-  height: 34px;
-  border-radius: 50%;
-  border: 2px solid #fef08a;
-  background: radial-gradient(circle at 30% 30%, #fff, #38bdf8);
-  box-shadow: 0 0 16px rgba(254, 240, 138, 0.85);
-  cursor: pointer;
-}
-
-.placed-sticker {
-  position: absolute;
-  width: 58px;
-  height: 58px;
-  object-fit: cover;
-  border-radius: 14px;
-  transform: translate(-50%, -50%);
-  box-shadow: 0 8px 18px rgba(0, 0, 0, 0.45);
-  pointer-events: auto;
-  touch-action: none;
-  user-select: none;
-  -webkit-user-drag: none;
-}
-
-.sticker-dock {
-  width: 100%;
-  background: rgba(15, 23, 42, 0.85);
-  border: 1px solid rgba(255, 255, 255, 0.16);
-  border-radius: 18px;
-  padding: 12px 14px;
-}
-
-.dock-head {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  font-size: 0.85rem;
-  margin-bottom: 10px;
-}
-
-.clear-btn {
-  background: transparent;
-  color: #fca5a5;
-  border: 1px solid rgba(252, 165, 165, 0.4);
-  border-radius: 999px;
-  padding: 4px 12px;
-  cursor: pointer;
-}
-
-.sticker-tray {
-  display: flex;
-  gap: 10px;
-  overflow-x: auto;
-  padding-bottom: 4px;
-}
-
-.tray-item {
-  flex: 0 0 auto;
-  width: 60px;
-  height: 60px;
-  border-radius: 12px;
-  border: 1px solid rgba(255, 255, 255, 0.2);
-  background: rgba(255, 255, 255, 0.06);
-  overflow: hidden;
-  cursor: grab;
-  padding: 0;
-  display: grid;
-  place-items: center;
-  color: #fff;
-  font-size: 1.5rem;
-}
-
-.tray-item img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  display: block;
-}
-
-.globe-footer { text-align: center; }
-.globe-footer h2 { margin: 0; font-size: 1.4rem; }
-.globe-footer p { margin: 4px 0; color: #cbd5e1; }
-
-.modal {
-  position: fixed;
-  inset: 0;
-  z-index: 70;
-  display: grid;
-  place-items: center;
-  background: rgba(2, 6, 23, 0.78);
-}
-
-.modal-card {
-  position: relative;
-  width: min(420px, 90vw);
-  background: #0f172a;
-  border: 1px solid rgba(253, 224, 71, 0.45);
-  border-radius: 22px;
-  padding: 24px;
-}
-
-.modal-close {
-  position: absolute;
-  top: 12px;
-  right: 12px;
-  background: transparent;
-  color: #fff;
-  border: none;
-  font-size: 1.1rem;
-  cursor: pointer;
-}
-
-.wish-box { display: flex; flex-direction: column; gap: 10px; margin-top: 12px; }
-#wish-input {
-  padding: 10px 12px;
-  border-radius: 10px;
-  border: 1px solid rgba(255, 255, 255, 0.25);
-  background: rgba(255, 255, 255, 0.08);
-  color: #fff;
-}
+tickSnow();
