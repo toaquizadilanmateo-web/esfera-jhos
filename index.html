@@ -7,9 +7,9 @@
   <link rel="stylesheet" href="css/style.css" />
 </head>
 <body>
-  <div class="snow-bg" aria-hidden="true"></div>
+  <canvas id="snow-canvas" class="snow-canvas" aria-hidden="true"></canvas>
 
-  <!-- Explosión con título gigante al inflar el muñeco -->
+  <!-- Explosión con título gigante al terminar de inflar -->
   <div id="xmas-burst" class="xmas-burst hidden" aria-live="polite">
     <div class="xmas-burst-card">
       <p class="xmas-burst-tag">✨ EXPLOSIÓN DE NIEVE ✨</p>
@@ -36,7 +36,7 @@
     <!-- Esfera navideña principal -->
     <section id="globe-screen" class="globe-screen hidden">
       <div class="snow-globe" id="snow-globe">
-        <!-- Escena interior: casita, renos y pinos -->
+        <!-- Escena interior: casita, pinos y nieve -->
         <svg class="globe-scenery" viewBox="0 0 400 400" aria-hidden="true">
           <defs>
             <linearGradient id="skyGrad" x1="0" y1="0" x2="0" y2="1">
@@ -44,34 +44,28 @@
               <stop offset="100%" stop-color="#173b63" />
             </linearGradient>
           </defs>
-          <circle cx="200" cy="200" r="196" fill="url(#skyGrad)" opacity="0.55" />
+          <circle cx="200" cy="200" r="196" fill="url(#skyGrad)" opacity="0.65" />
           <!-- Pinos -->
-          <polygon points="75,295 100,235 125,295" fill="#14532d" />
-          <polygon points="305,295 330,240 355,295" fill="#166534" />
+          <polygon points="68,300 96,232 124,300" fill="#14532d" />
+          <polygon points="304,300 332,238 360,300" fill="#166534" />
           <!-- Casita navideña -->
           <rect x="152" y="242" width="96" height="62" rx="6" fill="#7f1d1d" stroke="#fde68a" stroke-width="2" />
           <polygon points="142,246 200,198 258,246" fill="#fef3c7" />
           <rect x="188" y="268" width="24" height="36" rx="3" fill="#451a03" />
           <rect x="164" y="258" width="16" height="16" rx="2" fill="#fde047" />
           <rect x="220" y="258" width="16" height="16" rx="2" fill="#fde047" />
-          <!-- Renos en el cielo -->
-          <g fill="#fDE68A" opacity="0.92">
-            <ellipse cx="118" cy="128" rx="14" ry="6" />
-            <circle cx="133" cy="123" r="4" />
-            <path d="M133,119 L136,112 M131,119 L128,113" stroke="#fde68a" stroke-width="1.6" />
-            <ellipse cx="164" cy="112" rx="13" ry="5.5" />
-            <circle cx="178" cy="108" r="3.8" />
-          </g>
           <!-- Colina de nieve -->
           <path d="M12,285 Q200,255 388,285 L388,395 L12,395 Z" fill="#e2e8f0" />
         </svg>
 
-        <!-- Capa donde caen/se pegan los stickers -->
+        <!-- Capa de stickers colocados -->
         <div id="sticker-layer" class="sticker-layer"></div>
 
-        <!-- 5 bolas interactivas -->
+        <!-- Capa de 5 bolas interactivas -->
         <div id="balls-layer" class="balls-layer"></div>
       </div>
+
+      <div class="globe-stand" aria-hidden="true"></div>
 
       <!-- Bandeja de stickers -->
       <div class="sticker-dock">
