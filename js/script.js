@@ -2,21 +2,22 @@ const MAX_INFLATE = 6;
 let inflateCount = 0;
 const discovered = new Set();
 
-const playlist = [
-  'assets/music/reina-pepiada.mp3',
-  'assets/music/destino-o-casualidad.mp3',
-  'assets/music/la-promesa.mp3',
-  'assets/music/and-i-love-her.mp3'
+// Canción principal al entrar (solo esta suena al inicio)
+const MAIN_TRACK = 'assets/music/reina-pepiada.mp3';
+
+// Canciones guardadas dentro de la bola de música
+const BALL_TRACKS = [
+  { title: 'Destino o casualidad', src: 'assets/music/destino-o-casualidad.mp3' },
+  { title: 'La promesa', src: 'assets/music/la-promesa.mp3' },
+  { title: 'And I Love Her', src: 'assets/music/and-i-love-her.mp3' }
 ];
-let trackIndex = 0;
+
 let musicEnabled = true;
-const audio = new Audio(playlist[trackIndex]);
-audio.loop = false;
-audio.addEventListener('ended', () => {
-  trackIndex = (trackIndex + 1) % playlist.length;
-  audio.src = playlist[trackIndex];
-  if (musicEnabled) audio.play().catch(() => {});
-});
+const mainAudio = new Audio(MAIN_TRACK);
+mainAudio.loop = true;
+
+const ballAudio = new Audio();
+ballAudio.loop = false;
 
 const catalogoStickers = [
   { id: 'ardilla', src: 'assets/stickers/ardilla.png', alt: 'Ardilla', fallback: '🐿️' },
@@ -29,7 +30,7 @@ const catalogoStickers = [
 
 const ballsData = [
   { id: 1, x: 28, y: 38, title: 'Primera chispa', text: 'Desde el primer momento hiciste que todo se sintiera más cálido.' },
-  { id: 2, x: 68, y: 28, title: 'La melodía', text: 'Hay canciones que ya tienen tu nombre guardado.' },
+  { id: 2, x: 68, y: 28, title: 'La melodía', text: 'Aquí guardé las otras canciones para cuando quieras escucharlas.', isMusic: true },
   { id: 3, x: 48, y: 56, title: 'Nuestro refugio', text: 'En medio del ruido, siempre quiero volver a ti.' },
   { id: 4, x: 74, y: 68, title: 'Tu deseo navideño', text: 'Deja aquí lo que sueñas para este cierre de año.', isWish: true },
   { id: 5, x: 32, y: 74, title: 'Constelación J', text: 'Feliz Navidad, Jhos. Que sigamos brillando juntos.' }
@@ -58,17 +59,30 @@ const wishInput = document.getElementById('wish-input');
 const wishSave = document.getElementById('wish-save');
 const wishSaved = document.getElementById('wish-saved');
 
+// Contenedor dinámico para las canciones de la bola (sin tocar index.html)
+const musicBox = document.createElement('div');
+musicBox.className = 'wish-box hidden';
+musicBox.id = 'music-box';
+modal.querySelector('.modal-card').appendChild(musicBox);
+
 let topZ = 10;
 
 btnMusic.addEventListener('click', () => {
   musicEnabled = !musicEnabled;
   btnMusic.textContent = musicEnabled ? 'Música: ON' : 'Música: OFF';
-  if (musicEnabled) audio.play().catch(() => {});
-  else audio.pause();
+  if (musicEnabled) {
+    ballAudio.pause();
+    mainAudio.play().catch(() => {});
+  } else {
+    mainAudio.pause();
+    ballAudio.pause();
+  }
 });
 
 snowman.addEventListener('click', () => {
-  if (musicEnabled && audio.paused) audio.play().catch(() => {});
+  if (musicEnabled && ballAudio.paused && mainAudio.paused) {
+    mainAudio.play().catch(() => {});
+  }
   inflateCount += 1;
   inflateCountEl.textContent = inflateCount;
   snowman.style.transform = `scale(${1 + inflateCount * 0.16})`;
@@ -82,6 +96,9 @@ btnEnterGlobe.addEventListener('click', () => {
   burstEl.classList.add('hidden');
   inflateScreen.classList.add('hidden');
   globeScreen.classList.remove('hidden');
+  if (musicEnabled && ballAudio.paused) {
+    mainAudio.play().catch(() => {});
+  }
   renderBalls();
   renderTray();
 });
@@ -100,6 +117,43 @@ function renderBalls() {
   });
 }
 
+function renderMusicBox() {
+  musicBox.innerHTML = '';
+  BALL_TRACKS.forEach((track) => {
+    const row = document.createElement('div');
+    row.style.display = 'flex';
+    row.style.justifyContent = 'space-between';
+    row.style.alignItems = 'center';
+    row.style.gap = '8px';
+
+    const label = document.createElement('span');
+    label.textContent = track.title;
+
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'btn-festive';
+    const isPlayingThis = !ballAudio.paused && ballAudio.dataset.currentSrc === track.src;
+    btn.textContent = isPlayingThis ? 'Pausar' : 'Escuchar';
+
+    btn.addEventListener('click', () => {
+      if (isPlayingThis) {
+        ballAudio.pause();
+        if (musicEnabled) mainAudio.play().catch(() => {});
+      } else {
+        mainAudio.pause();
+        ballAudio.src = track.src;
+        ballAudio.dataset.currentSrc = track.src;
+        ballAudio.play().catch(() => {});
+      }
+      renderMusicBox();
+    });
+
+    row.appendChild(label);
+    row.appendChild(btn);
+    musicBox.appendChild(row);
+  });
+}
+
 function openBall(ball) {
   discovered.add(ball.id);
   statusEl.textContent = `Constelación J · ${discovered.size} de 5 descubiertas`;
@@ -108,11 +162,17 @@ function openBall(ball) {
 
   if (ball.isWish) {
     wishBox.classList.remove('hidden');
+    musicBox.classList.add('hidden');
     const saved = localStorage.getItem('esfera_jhos_wish') || '';
     wishInput.value = saved;
     wishSaved.textContent = saved ? `Guardado: "${saved}"` : '';
+  } else if (ball.isMusic) {
+    wishBox.classList.add('hidden');
+    musicBox.classList.remove('hidden');
+    renderMusicBox();
   } else {
     wishBox.classList.add('hidden');
+    musicBox.classList.add('hidden');
   }
   modal.classList.remove('hidden');
 }
@@ -131,34 +191,38 @@ function makeDraggable(el) {
   el.style.cursor = 'grab';
   el.draggable = false;
 
-  let activePointerId = null;
+  let dragging = false;
+
+  const moveAt = (clientX, clientY) => {
+    const rect = snowGlobe.getBoundingClientRect();
+    const xPct = Math.max(12, Math.min(88, ((clientX - rect.left) / rect.width) * 100));
+    const yPct = Math.max(12, Math.min(88, ((clientY - rect.top) / rect.height) * 100));
+    el.style.left = `${xPct}%`;
+    el.style.top = `${yPct}%`;
+  };
 
   el.addEventListener('pointerdown', (e) => {
+    e.preventDefault();
     e.stopPropagation();
-    activePointerId = e.pointerId;
-    el.setPointerCapture(activePointerId);
+    dragging = true;
     el.style.cursor = 'grabbing';
     topZ += 1;
     el.style.zIndex = String(topZ);
   });
 
-  el.addEventListener('pointermove', (e) => {
-    if (activePointerId !== e.pointerId) return;
-    const rect = snowGlobe.getBoundingClientRect();
-    const xPct = Math.max(12, Math.min(88, ((e.clientX - rect.left) / rect.width) * 100));
-    const yPct = Math.max(12, Math.min(88, ((e.clientY - rect.top) / rect.height) * 100));
-    el.style.left = `${xPct}%`;
-    el.style.top = `${yPct}%`;
+  window.addEventListener('pointermove', (e) => {
+    if (!dragging) return;
+    moveAt(e.clientX, e.clientY);
   });
 
-  const release = (e) => {
-    if (activePointerId !== e.pointerId) return;
-    activePointerId = null;
+  const stopDrag = () => {
+    if (!dragging) return;
+    dragging = false;
     el.style.cursor = 'grab';
   };
 
-  el.addEventListener('pointerup', release);
-  el.addEventListener('pointercancel', release);
+  window.addEventListener('pointerup', stopDrag);
+  window.addEventListener('pointercancel', stopDrag);
 }
 
 function placeSticker(st, xPct = null, yPct = null) {
