@@ -3,10 +3,10 @@ let inflateCount = 0;
 const discovered = new Set();
 
 const playlist = [
-  'assets/music/and-i-love-her.mp3',
+  'assets/music/reina-pepiada.mp3',
   'assets/music/destino-o-casualidad.mp3',
   'assets/music/la-promesa.mp3',
-  'assets/music/reina-pepiada.mp3'
+  'assets/music/and-i-love-her.mp3'
 ];
 let trackIndex = 0;
 let musicEnabled = true;
@@ -57,6 +57,8 @@ const wishBox = document.getElementById('wish-box');
 const wishInput = document.getElementById('wish-input');
 const wishSave = document.getElementById('wish-save');
 const wishSaved = document.getElementById('wish-saved');
+
+let topZ = 10;
 
 btnMusic.addEventListener('click', () => {
   musicEnabled = !musicEnabled;
@@ -123,40 +125,81 @@ wishSave.addEventListener('click', () => {
 
 modalClose.addEventListener('click', () => modal.classList.add('hidden'));
 
+function makeDraggable(el) {
+  el.style.pointerEvents = 'auto';
+  el.style.touchAction = 'none';
+  el.style.cursor = 'grab';
+  el.draggable = false;
+
+  let activePointerId = null;
+
+  el.addEventListener('pointerdown', (e) => {
+    e.stopPropagation();
+    activePointerId = e.pointerId;
+    el.setPointerCapture(activePointerId);
+    el.style.cursor = 'grabbing';
+    topZ += 1;
+    el.style.zIndex = String(topZ);
+  });
+
+  el.addEventListener('pointermove', (e) => {
+    if (activePointerId !== e.pointerId) return;
+    const rect = snowGlobe.getBoundingClientRect();
+    const xPct = Math.max(12, Math.min(88, ((e.clientX - rect.left) / rect.width) * 100));
+    const yPct = Math.max(12, Math.min(88, ((e.clientY - rect.top) / rect.height) * 100));
+    el.style.left = `${xPct}%`;
+    el.style.top = `${yPct}%`;
+  });
+
+  const release = (e) => {
+    if (activePointerId !== e.pointerId) return;
+    activePointerId = null;
+    el.style.cursor = 'grab';
+  };
+
+  el.addEventListener('pointerup', release);
+  el.addEventListener('pointercancel', release);
+}
+
 function placeSticker(st, xPct = null, yPct = null) {
   const rx = xPct ?? (24 + Math.random() * 52);
   const ry = yPct ?? (26 + Math.random() * 44);
 
+  let el;
   if (st.src) {
     const img = document.createElement('img');
     img.src = st.src;
     img.alt = st.alt;
     img.className = 'placed-sticker';
-    img.style.left = `${rx}%`;
-    img.style.top = `${ry}%`;
     img.addEventListener('error', () => {
       const span = document.createElement('span');
       span.className = 'placed-sticker';
-      span.style.left = `${rx}%`;
-      span.style.top = `${ry}%`;
+      span.style.left = img.style.left;
+      span.style.top = img.style.top;
       span.style.display = 'grid';
       span.style.placeItems = 'center';
       span.style.fontSize = '2rem';
       span.textContent = st.fallback || '❄️';
+      makeDraggable(span);
       img.replaceWith(span);
     });
-    stickerLayer.appendChild(img);
+    el = img;
   } else {
     const span = document.createElement('span');
     span.className = 'placed-sticker';
-    span.style.left = `${rx}%`;
-    span.style.top = `${ry}%`;
     span.style.display = 'grid';
     span.style.placeItems = 'center';
     span.style.fontSize = '2rem';
     span.textContent = st.fallback;
-    stickerLayer.appendChild(span);
+    el = span;
   }
+
+  topZ += 1;
+  el.style.zIndex = String(topZ);
+  el.style.left = `${rx}%`;
+  el.style.top = `${ry}%`;
+  makeDraggable(el);
+  stickerLayer.appendChild(el);
 }
 
 function renderTray() {
@@ -202,6 +245,7 @@ snowGlobe.addEventListener('drop', (e) => {
 
 btnClearStickers.addEventListener('click', () => {
   stickerLayer.innerHTML = '';
+  topZ = 10;
 });
 
 // Nieve suave de fondo
