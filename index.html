@@ -1,119 +1,109 @@
 <!DOCTYPE html>
 <html lang="es">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>ESFERA JHOS · NAVIDAD</title>
-    <link rel="stylesheet" href="css/style.css">
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Esfera de Jhos — Navidad</title>
+  <link rel="stylesheet" href="css/style.css" />
 </head>
 <body>
-    <main class="universo esfera-app">
-        <canvas class="lienzo-nieve" id="lienzoNieve" aria-hidden="true"></canvas>
+  <div class="snow-bg" aria-hidden="true"></div>
 
-        <audio id="musicaAmbiente" src="assets/music/reina-pepiada.mp3" loop preload="auto"></audio>
+  <!-- Explosión con título gigante al inflar el muñeco -->
+  <div id="xmas-burst" class="xmas-burst hidden" aria-live="polite">
+    <div class="xmas-burst-card">
+      <p class="xmas-burst-tag">✨ EXPLOSIÓN DE NIEVE ✨</p>
+      <h1 class="xmas-burst-title">FELIZ NAVIDAD, JHOS</h1>
+      <p class="xmas-burst-sub">Que esta esfera guarde todo lo bonito que nos espera 🎄🦌</p>
+      <button id="btn-enter-globe" type="button" class="btn-festive">Entrar a la esfera</button>
+    </div>
+  </div>
 
-        <!-- 1. INICIO: ESFERA CON MUÑECO INFLABLE -->
-        <section class="portada" id="portada">
-            <p class="etiqueta">UNA NAVIDAD DENTRO DE UNA ESFERA</p>
-            <h1>ESFERA DE JHOS</h1>
-            <p class="mensaje">
-                Toca el muñeco de nieve varias veces para inflarlo hasta que estalle en magia.
-            </p>
+  <header class="top-bar">
+    <span class="brand-pill">❄️ UN MUNDO NAVIDEÑO PARA TI</span>
+    <button id="btn-music" type="button" class="music-btn">Música: ON</button>
+  </header>
 
-            <div class="esfera-inicio-wrap">
-                <button
-                    type="button"
-                    class="esfera-inicio"
-                    id="btnInflarMuneco"
-                    aria-label="Inflar muñeco de nieve"
-                >
-                    <span class="reflejo-esfera" aria-hidden="true"></span>
-                    <span class="muneco-nieve" id="munecoNieve" aria-hidden="true">⛄</span>
-                </button>
-                <div class="base-esfera" aria-hidden="true"></div>
-            </div>
+  <main class="stage">
+    <!-- Pantalla inicial: inflar muñeco -->
+    <section id="inflate-screen" class="inflate-screen">
+      <div id="snowman" class="snowman" role="button" tabindex="0" aria-label="Inflar muñeco de nieve">
+        ⛄
+      </div>
+      <p class="inflate-hint">Toca el muñeco para inflarlo (<span id="inflate-count">0</span>/6)</p>
+    </section>
 
-            <p class="progreso-inflado" id="progresoInflado">Inflado: 0 / 6</p>
-        </section>
+    <!-- Esfera navideña principal -->
+    <section id="globe-screen" class="globe-screen hidden">
+      <div class="snow-globe" id="snow-globe">
+        <!-- Escena interior: casita, renos y pinos -->
+        <svg class="globe-scenery" viewBox="0 0 400 400" aria-hidden="true">
+          <defs>
+            <linearGradient id="skyGrad" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#0b1f3a" />
+              <stop offset="100%" stop-color="#173b63" />
+            </linearGradient>
+          </defs>
+          <circle cx="200" cy="200" r="196" fill="url(#skyGrad)" opacity="0.55" />
+          <!-- Pinos -->
+          <polygon points="75,295 100,235 125,295" fill="#14532d" />
+          <polygon points="305,295 330,240 355,295" fill="#166534" />
+          <!-- Casita navideña -->
+          <rect x="152" y="242" width="96" height="62" rx="6" fill="#7f1d1d" stroke="#fde68a" stroke-width="2" />
+          <polygon points="142,246 200,198 258,246" fill="#fef3c7" />
+          <rect x="188" y="268" width="24" height="36" rx="3" fill="#451a03" />
+          <rect x="164" y="258" width="16" height="16" rx="2" fill="#fde047" />
+          <rect x="220" y="258" width="16" height="16" rx="2" fill="#fde047" />
+          <!-- Renos en el cielo -->
+          <g fill="#fDE68A" opacity="0.92">
+            <ellipse cx="118" cy="128" rx="14" ry="6" />
+            <circle cx="133" cy="123" r="4" />
+            <path d="M133,119 L136,112 M131,119 L128,113" stroke="#fde68a" stroke-width="1.6" />
+            <ellipse cx="164" cy="112" rx="13" ry="5.5" />
+            <circle cx="178" cy="108" r="3.8" />
+          </g>
+          <!-- Colina de nieve -->
+          <path d="M12,285 Q200,255 388,285 L388,395 L12,395 Z" fill="#e2e8f0" />
+        </svg>
 
-        <!-- 2. MENSAJE DE BIENVENIDA TRAS LA EXPLOSIÓN -->
-        <div class="bienvenida-navidad" id="bienvenidaNavidad" aria-hidden="true">
-            <div class="tarjeta-bienvenida">
-                <p class="bienvenida-titulo">¡Feliz Navidad, Jhoselyn! 🎄</p>
-                <p class="bienvenida-firma">De tu programador favorito ❤️</p>
-                <button type="button" id="continuarEsfera">Entrar a la esfera</button>
-            </div>
+        <!-- Capa donde caen/se pegan los stickers -->
+        <div id="sticker-layer" class="sticker-layer"></div>
+
+        <!-- 5 bolas interactivas -->
+        <div id="balls-layer" class="balls-layer"></div>
+      </div>
+
+      <!-- Bandeja de stickers -->
+      <div class="sticker-dock">
+        <div class="dock-head">
+          <span>Stickers (toca o arrastra dentro de la esfera)</span>
+          <button id="btn-clear-stickers" type="button" class="clear-btn">Limpiar</button>
         </div>
+        <div id="sticker-tray" class="sticker-tray"></div>
+      </div>
 
-        <!-- 3. ESCENA PRINCIPAL: ESFERA DE NIEVE + 5 BOLAS + STICKERS -->
-        <section class="galaxia" id="galaxia" aria-live="polite">
-            <header class="barra-superior">
-                <p class="titulo-galaxia">UN MUNDO NAVIDEÑO PARA TI</p>
-                <button
-                    type="button"
-                    id="toggleAmbiente"
-                    class="btn-ambiente"
-                    aria-pressed="false"
-                >
-                    Música: ON
-                </button>
-            </header>
+      <footer class="globe-footer">
+        <h2>Cinco bolas por descubrir</h2>
+        <p>Cada bola guarda una parte de lo que ya construimos.</p>
+        <small id="constellation-status">Constelación J · 0 de 5 descubiertas</small>
+      </footer>
+    </section>
+  </main>
 
-            <div class="escena-espacial">
-                <div class="esfera-principal" id="esferaPrincipal">
-                    <span class="reflejo-esfera" aria-hidden="true"></span>
+  <!-- Modal de lectura / deseo -->
+  <div id="modal" class="modal hidden" role="dialog" aria-modal="true">
+    <div class="modal-card">
+      <button id="modal-close" type="button" class="modal-close" aria-label="Cerrar">✕</button>
+      <h3 id="modal-title"></h3>
+      <p id="modal-body"></p>
+      <div id="wish-box" class="wish-box hidden">
+        <input id="wish-input" type="text" maxlength="120" placeholder="Escribe tu deseo navideño..." />
+        <button id="wish-save" type="button" class="btn-festive">Guardar deseo</button>
+        <p id="wish-saved" class="wish-saved"></p>
+      </div>
+    </div>
+  </div>
 
-                    <svg
-                        class="constelacion-svg"
-                        id="constelacionSvg"
-                        viewBox="0 0 100 100"
-                        preserveAspectRatio="none"
-                        aria-hidden="true"
-                    >
-                        <polyline id="lineaConstelacion" fill="none"></polyline>
-                    </svg>
-
-                    <div class="estrellas-interactivas" id="estrellasInteractivas"></div>
-
-                    <div class="capa-stickers-colocados" id="capaStickersColocados"></div>
-
-                    <div class="paisaje-esfera" aria-hidden="true">
-                        <div class="colina-nieve"></div>
-                    </div>
-                </div>
-                <div class="base-esfera base-principal" aria-hidden="true"></div>
-            </div>
-
-            <!-- Bandeja compacta de stickers (navideños + tus 4 memes) -->
-            <aside class="bandeja-stickers" aria-label="Stickers decorativos">
-                <div class="bandeja-header">
-                    <span>Stickers (toca o arrastra dentro de la esfera)</span>
-                    <button type="button" id="limpiarStickers" class="btn-secundario">Limpiar</button>
-                </div>
-                <div class="lista-stickers" id="listaStickers"></div>
-            </aside>
-
-            <div class="textos-galaxia">
-                <h2>Cinco bolas por descubrir</h2>
-                <p class="instruccion">Cada bola guarda una parte de lo que ya construimos.</p>
-                <p class="detalle" id="estadoConstelacion">
-                    Constelación J · 0 de 5 descubiertas
-                </p>
-            </div>
-        </section>
-
-        <!-- MODAL DE CONTENIDO (CONSERVA TEXTOS, CANCIONES Y AHORA DESEO NAVIDEÑO) -->
-        <div class="modal-estrella" id="modalEstrella" aria-hidden="true">
-            <div class="modal-contenido" role="dialog" aria-modal="true" aria-labelledby="tituloEstrella">
-                <p class="modal-etiqueta" id="tituloEstrella"></p>
-                <h3 class="modal-subtitulo" id="subtituloEstrella"></h3>
-                <p class="modal-mensaje" id="mensajeEstrella"></p>
-                <div class="modal-extra" id="modalExtra"></div>
-                <button type="button" id="cerrarModal">Cerrar</button>
-            </div>
-        </div>
-    </main>
-
-    <script src="js/script.js"></script>
+  <script src="js/script.js"></script>
 </body>
 </html>
