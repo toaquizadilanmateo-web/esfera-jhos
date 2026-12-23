@@ -1,5 +1,7 @@
 .hidden { display: none !important; }
 
+* { box-sizing: border-box; }
+
 body {
   margin: 0;
   min-height: 100vh;
@@ -9,7 +11,18 @@ body {
   overflow-x: hidden;
 }
 
+.snow-canvas {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 0;
+}
+
 .top-bar {
+  position: relative;
+  z-index: 5;
   display: flex;
   justify-content: space-between;
   align-items: center;
@@ -62,7 +75,6 @@ body {
   background: linear-gradient(90deg, #fef08a, #fb7185, #86efac, #fef08a);
   -webkit-background-clip: text;
   color: transparent;
-  text-shadow: 0 10px 30px rgba(0, 0, 0, 0.4);
 }
 
 .xmas-burst-sub {
@@ -86,6 +98,8 @@ body {
 }
 
 .stage {
+  position: relative;
+  z-index: 2;
   display: grid;
   place-items: center;
   padding: 10px 16px 36px;
@@ -108,7 +122,7 @@ body {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 16px;
+  gap: 12px;
 }
 
 .snow-globe {
@@ -121,6 +135,28 @@ body {
   box-shadow: inset 0 0 40px rgba(255, 255, 255, 0.2), 0 0 50px rgba(56, 189, 248, 0.25);
 }
 
+/* Reno navideño de fondo dentro de la esfera */
+.snow-globe::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 240 240'><g fill='%23fef3c7' fill-opacity='0.24'><ellipse cx='120' cy='148' rx='46' ry='22'/><rect x='84' y='162' width='8' height='42' rx='4'/><rect x='100' y='166' width='8' height='38' rx='4'/><rect x='134' y='166' width='8' height='38' rx='4'/><rect x='150' y='162' width='8' height='42' rx='4'/><path d='M152,140 Q168,118 176,102 L192,102 Q196,108 188,116 L176,120 Q168,136 160,148 Z'/><path d='M174,102 L166,78 M170,90 L158,84 M180,102 L192,76 M186,88 L200,82' stroke='%23fef3c7' stroke-opacity='0.32' stroke-width='4' stroke-linecap='round' fill='none'/><circle cx='193' cy='106' r='3.8' fill='%23ef4444' fill-opacity='0.75'/></g></svg>");
+  background-repeat: no-repeat;
+  background-position: center 54%;
+  background-size: 74%;
+  pointer-events: none;
+  z-index: 2;
+}
+
+.globe-stand {
+  width: 170px;
+  height: 22px;
+  margin-top: -18px;
+  border-radius: 0 0 28px 28px;
+  background: linear-gradient(90deg, #7f1d1d, #dc2626, #7f1d1d);
+  box-shadow: 0 8px 22px rgba(0, 0, 0, 0.5);
+}
+
 .globe-scenery, .sticker-layer, .balls-layer {
   position: absolute;
   inset: 0;
@@ -128,6 +164,7 @@ body {
   height: 100%;
 }
 
+.globe-scenery { z-index: 1; }
 .balls-layer { z-index: 3; pointer-events: none; }
 .sticker-layer { z-index: 4; pointer-events: none; }
 
@@ -188,14 +225,18 @@ body {
 
 .tray-item {
   flex: 0 0 auto;
-  width: 56px;
-  height: 56px;
+  width: 60px;
+  height: 60px;
   border-radius: 12px;
   border: 1px solid rgba(255, 255, 255, 0.2);
   background: rgba(255, 255, 255, 0.06);
   overflow: hidden;
   cursor: grab;
   padding: 0;
+  display: grid;
+  place-items: center;
+  color: #fff;
+  font-size: 1.5rem;
 }
 
 .tray-item img {
@@ -239,7 +280,7 @@ body {
 }
 
 .wish-box { display: flex; flex-direction: column; gap: 10px; margin-top: 12px; }
-.wish-input, #wish-input {
+#wish-input {
   padding: 10px 12px;
   border-radius: 10px;
   border: 1px solid rgba(255, 255, 255, 0.25);
